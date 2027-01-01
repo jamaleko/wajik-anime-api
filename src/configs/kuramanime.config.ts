@@ -1,5 +1,7 @@
-const kuramanimeConfig: IAnimeConfig = {
-  baseUrl: "https://kuramanime.ing",
+import { IConfig } from "../interfaces/IConfig";
+
+const kuramanimeConfig: IConfig = {
+  baseUrl: "https://kuramanime.bet",
 };
 
 export default kuramanimeConfig;
