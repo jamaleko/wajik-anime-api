@@ -1,14 +1,17 @@
-import { getKuramanimeDomain } from "../helpers/kuramaDomain";
-import kuramanimeConfig from "../configs/kuramanime.config";
 import type { Request, Response, NextFunction } from "express";
 import setPayload from "@helpers/setPayload.js";
 import kuramanimeConfig from "@configs/kuramanime.config.js";
 import kuramanimeScraper from "@scrapers/kuramanime.scraper.js";
 import kuramanimeParser from "@parsers/kuramanime.parser.js";
 import kuramanimeSchema from "@schemas/kuramanime.schema.js";
+import { getKuramanimeDomain } from "../helpers/kuramaDomain.js";
 import * as v from "valibot";
 
-const { baseUrl } = kuramanimeConfig;
+async function syncBaseUrl(): Promise<string> {
+  const latestDomain = await getKuramanimeDomain();
+  kuramanimeConfig.baseUrl = latestDomain;
+  return latestDomain;
+}
 
 const kuramanimeController = {
   async getRoot(req: Request, res: Response, next: NextFunction) {
@@ -191,6 +194,7 @@ const kuramanimeController = {
 
   async getHome(req: Request, res: Response, next: NextFunction) {
     try {
+      await syncBaseUrl();
       const document = await kuramanimeScraper.scrapeDOM("/", "https://google.com");
       const home = kuramanimeParser.parseHome(document);
       const payload = setPayload(res, {
@@ -202,9 +206,9 @@ const kuramanimeController = {
       next(error);
     }
   },
-
   async getAnimes(req: Request, res: Response, next: NextFunction) {
     try {
+      const baseUrl = await syncBaseUrl();
       const query = v.parse(kuramanimeSchema.query.animes, req.query);
       const status = query?.status;
       const search = query?.search || "";
@@ -249,6 +253,7 @@ const kuramanimeController = {
 
   async getProperties(req: Request, res: Response, next: NextFunction) {
     try {
+      const baseUrl = await syncBaseUrl();
       const { propertyType } = v.parse(kuramanimeSchema.param.properties, req.params);
       const pathname = `/properties/${propertyType}`;
       const document = await kuramanimeScraper.scrapeDOM(pathname, baseUrl);
@@ -268,6 +273,7 @@ const kuramanimeController = {
 
   async getAnimesByProperty(req: Request, res: Response, next: NextFunction) {
     try {
+      const baseUrl = await syncBaseUrl();
       const { propertyType, propertyId } = v.parse(
         kuramanimeSchema.param.animesByPropertyId,
         req.params,
@@ -297,6 +303,7 @@ const kuramanimeController = {
 
   async getScheduledAnimes(req: Request, res: Response, next: NextFunction) {
     try {
+      const baseUrl = await syncBaseUrl();
       const query = v.parse(kuramanimeSchema.query.scheduledAnimes, req.query);
       const page = Number(query?.page) || 1;
       const day = query?.day || "all";
@@ -317,6 +324,7 @@ const kuramanimeController = {
 
   async getAnimeDetails(req: Request, res: Response, next: NextFunction) {
     try {
+      const baseUrl = await syncBaseUrl();
       const params = v.parse(kuramanimeSchema.param.animeDetails, req.params);
       const pathname = `/anime/${params.animeId}/${params.animeSlug}`;
       const document = await kuramanimeScraper.scrapeDOM(pathname, baseUrl);
@@ -333,6 +341,7 @@ const kuramanimeController = {
 
   async getBatchDetails(req: Request, res: Response, next: NextFunction) {
     try {
+      const baseUrl = await syncBaseUrl();
       const params = v.parse(kuramanimeSchema.param.batchDetails, req.params);
       const mainPathname = `/anime/${params.animeId}/${params.animeSlug}/batch/${params.batchId}`;
       const secret = await kuramanimeScraper.scrapeSecret(`${baseUrl}/${mainPathname}`);
@@ -351,6 +360,7 @@ const kuramanimeController = {
 
   async getEpisodeDetails(req: Request, res: Response, next: NextFunction) {
     try {
+      const baseUrl = await syncBaseUrl();
       const params = v.parse(kuramanimeSchema.param.episodeDetails, req.params);
       const mainPathname = `anime/${params.animeId}/${params.animeSlug}/episode/${params.episodeId}`;
       const secret = await kuramanimeScraper.scrapeSecret(`${baseUrl}/${mainPathname}`);
